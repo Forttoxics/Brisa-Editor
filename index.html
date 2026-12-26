@@ -7,8 +7,8 @@
 <section class="card">
  <label class="file pri">Elegir video<input id="f" type="file" accept="video/*" hidden></label>
  <p id="msg" role="status">Tu video no sale de tu dispositivo.</p>
- <canvas id="out" width="640" height="360"></canvas>
- <div class="row"><button id="play">Reproducir</button><span id="time">0.0 s</span></div>
+ <div id="view"><canvas id="out" width="640" height="360"></canvas><button id="x">Salir</button></div>
+ <div class="row"><button id="play">Reproducir</button><button id="fs">Pantalla completa</button><span id="time">0.0 s</span></div>
  <input id="seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="Posición">
  <label class="s">Inicio<input id="a" type="range" step="0.1" value="0"></label>
  <label class="s">Final<input id="b" type="range" step="0.1" value="1"></label>
@@ -19,10 +19,14 @@
  <div class="row"><button id="rot">Girar</button><button id="mir" aria-pressed="false">Espejo</button>
   <select id="asp" aria-label="Formato"><option value="0">Formato original</option><option value="0.5625">9:16</option><option value="1">1:1</option><option value="1.7778">16:9</option></select>
   <select id="spd" aria-label="Velocidad"><option>0.5</option><option selected>1</option><option>1.5</option><option>2</option></select></div>
+ <label class="s">Efecto<select id="fx"><option value="0">Ninguno</option><option value="1">Glitch</option><option value="2">VHS</option><option value="3">Pixelado</option><option value="4">Zoom rítmico</option><option value="5">Temblor</option><option value="6">Desenfoque</option><option value="7">Grano de cine</option><option value="8">Fundido de entrada y salida</option></select></label>
+ <h3>Música</h3><label class="file">Añadir música<input id="mf" type="file" accept="audio/*,video/*" hidden></label> <button id="mdel">Quitar</button><p id="mn">Sin música</p>
+ <div id="au"></div><div class="row"><button id="loop" aria-pressed="false">Repetir</button></div>
+ <h3>Texto y exportación</h3>
  <input id="txt" type="text" placeholder="Escribe un texto" aria-label="Texto">
  <label class="s">Altura texto<input id="ty" type="range" min="10" max="92" value="85"></label>
  <div class="row"><input id="col" type="color" value="#ffffff" aria-label="Color del texto">
-  <select id="q" aria-label="Calidad"><option value="1280">720p (más estable)</option><option value="1920">1080p</option></select>
+  <select id="q" aria-label="Calidad"><option value="1280">720p (más estable)</option><option value="1920">1080p</option></select><select id="fps" aria-label="FPS"><option>30</option></select>
   <button id="exp" class="pri" disabled>Exportar video</button></div>
 </section></main>
 <div id="over" hidden><b id="ot"></b><progress id="pg" max="1" value="0"></progress><video id="res" controls playsinline hidden></video>

@@ -18,26 +18,16 @@ function draw(){
  const max=exporting?+$('q').value:960,k=Math.min(1,max/Math.max(v.videoWidth,v.videoHeight)),w=even(v.videoWidth*k),h=even(v.videoHeight*k);
  if(src.width!=w||src.height!=h){src.width=w;src.height=h}
  src.getContext('2d').drawImage(v,0,0,w,h);
- const rw=rot%2?h:w,rh=rot%2?w:h,A=+$('asp').value||rw/rh,cx=Math.min(1,A*rh/rw),cy=Math.min(1,rw/(A*rh)),W=even(rw*cx),H=even(rh*cy);
+ const c0=clips[0]||{w,h},k0=Math.min(1,max/Math.max(c0.w,c0.h)),bw=rot%2?c0.h*k0:c0.w*k0,bh=rot%2?c0.w*k0:c0.h*k0,A=+$('asp').value||bw/bh,W=even(Math.min(bw,A*bh)),H=even(Math.min(bh,bw/A)),rw=rot%2?h:w,rh=rot%2?w:h,cx=Math.min(1,A*rh/rw),cy=Math.min(1,rw/(A*rh));
  if(out.width!=W||out.height!=H){out.width=gc.width=W;out.height=gc.height=H}
  gl.viewport(0,0,W,H);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
  gl.uniform2f(U('c'),cx,cy);gl.uniform1f(U('r'),rot*Math.PI/2);gl.uniform1f(U('m'),mir?-1:1);
  ['br','ct','sa','wa','fa','vi'].forEach(n=>gl.uniform1f(U(n),val[n]/100));
- const sp=+$('spd').value,t=(v.currentTime-+$('a').value)/sp,end=(+$('b').value-+$('a').value)/sp;
+ const sp=+$('spd').value,t=now()/sp,end=total()/sp;
  gl.uniform1f(U('fx'),+$('fx').value);gl.uniform1f(U('tm'),v.currentTime%60);gl.uniform1f(U('fd'),$('fx').value=='8'&&(exporting||!v.paused)?Math.max(0,Math.min(1,t/.8,(end-t)/.8)):1);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);x.drawImage(gc,0,0);
  if($('txt').value){x.font=`700 ${W*.075}px 'Bricolage Grotesque',sans-serif`;x.textAlign='center';x.shadowColor='#0009';x.shadowBlur=W*.015;x.fillStyle=$('col').value;x.fillText($('txt').value,W/2,H*$('ty').value/100,W*.92);x.shadowBlur=0}
 }
-(function loop(){
- draw();music();
- if(v.duration){const a=+$('a').value,b=+$('b').value;
-  if(exporting&&rec?.state=='recording'){$('pg').value=(v.currentTime-a)/(b-a);$('ot').textContent='Exportando '+Math.min(100,Math.round($('pg').value*100))+' %. No cambies de pestaña.';if(v.currentTime>=b||v.ended){rec.stop();v.pause()}}
-  else if(!exporting&&!v.paused&&v.currentTime>=b)v.pause();
-  $('seek').value=v.currentTime;$('time').textContent=v.currentTime.toFixed(1)+' s';$('play').textContent=v.paused?'Reproducir':'Pausar'}
- requestAnimationFrame(loop)})();
-$('f').onchange=e=>{const f=e.target.files[0];if(!f)return;v.pause();URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(f);v.load()};
-v.onloadedmetadata=()=>{['a','b','seek'].forEach(i=>$(i).max=v.duration);$('a').value=0;$('b').value=v.duration;$('exp').disabled=!gl;v.currentTime=.01;$('msg').textContent=Math.max(v.videoWidth,v.videoHeight)>2000?'Video 4K detectado: trabajo con una copia reducida para que no se trabe.':'Video listo.'};
-v.onerror=()=>{$('msg').textContent='No pude abrir ese video. Prueba con un MP4.';$('exp').disabled=true};
 const M=[['mv','Volumen',0,150,80],['off','Empezar canción en (s)',0,300,0],['de','Entra en el segundo',0,60,0],['fi','Aparecer (s)',0,10,1],['fo','Desvanecer (s)',0,10,2],['lo','Graves',-12,12,0],['mi','Medios',-12,12,0],['hi','Agudos',-12,12,0],['ec','Eco',0,70,0],['ms','Velocidad',50,150,100]];
 $('au').innerHTML=M.map(([k,n,a,b,d])=>`<label class="s">${n}<input type="range" id="${k}" min="${a}" max="${b}" value="${d}"></label>`).join('');
 const mu=new Audio();let mg,eq,eg,loopM=false;
@@ -49,22 +39,53 @@ $('loop').onclick=()=>$('loop').setAttribute('aria-pressed',loopM=!loopM);
 const unlock=()=>{if(mu.src&&mu.paused){mu.play().catch(()=>{});mu.pause()}};
 function music(){
  if(!mu.src||!mu.duration)return;
- const sp=+$('spd').value,t=(v.currentTime-n('a'))/sp,total=(n('b')-n('a'))/sp,rate=n('ms')/100;
+ const sp=+$('spd').value,t=now()/sp,end=total()/sp,rate=n('ms')/100;
  let pos=n('off')+(t-n('de'))*rate;if(loopM)pos=n('off')+(pos-n('off'))%Math.max(.1,mu.duration-n('off'));
- const g=n('mv')/100*Math.max(0,Math.min(1,(t-n('de'))/(n('fi')||.01),(total-t)/(n('fo')||.01)));
+ const g=n('mv')/100*Math.max(0,Math.min(1,(t-n('de'))/(n('fi')||.01),(end-t)/(n('fo')||.01)));
  if(mg){mg.gain.value=g;eq.forEach((q,i)=>q.gain.value=n(['lo','mi','hi'][i]));eg.gain.value=n('ec')/100}else mu.volume=Math.min(1,g);
- if(v.paused||v.seeking||t<n('de')||pos>=mu.duration){mu.pause();return}
+ if(sw||v.paused||v.seeking||t<n('de')||pos>=mu.duration){mu.pause();return}
  mu.playbackRate=rate;if(mu.paused||Math.abs(mu.currentTime-pos)>.35)mu.currentTime=pos;if(mu.paused)mu.play().catch(()=>{});
 }
+
+let clips=[],cur=0,sw=false;
+const len=c=>c.b-c.a,total=()=>clips.reduce((t,c)=>t+len(c),0),now=()=>clips[cur]?clips.slice(0,cur).reduce((t,c)=>t+len(c),0)+v.currentTime-clips[cur].a:0;
+const ev=(el,n)=>new Promise(r=>{el.addEventListener(n,r,{once:true});setTimeout(r,4000)});
+function strip(){$('clips').replaceChildren(...clips.map((c,i)=>{const b=document.createElement('button');b.textContent=(i+1)+'. '+c.name;b.setAttribute('aria-pressed',i==cur);b.onclick=()=>{v.pause();load(i)};return b}));$('exp').disabled=!gl||!clips.length}
+async function load(i){
+ sw=true;cur=i;const c=clips[i],m=ev(v,'loadedmetadata');v.src=c.url;v.load();await m;
+ ['a','b','seek'].forEach(k=>$(k).max=c.dur);$('a').value=c.a;$('b').value=c.b;
+ const k=ev(v,'seeked');v.currentTime=c.a+.01;await k;v.playbackRate=+$('spd').value;sw=false;strip()
+}
+function probe(f){return new Promise(res=>{const t=document.createElement('video'),url=URL.createObjectURL(f);t.preload='metadata';t.muted=true;t.playsInline=true;
+ t.onloadedmetadata=()=>res({url,name:f.name,dur:t.duration,a:0,b:t.duration,w:t.videoWidth,h:t.videoHeight});t.onerror=()=>res(null);t.src=url;t.load()})}
+$('f').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(!files.length)return;$('msg').textContent='Cargando…';
+ const first=!clips.length;let bad=0;for(const f of files){const c=await probe(f);c?clips.push(c):bad++}
+ if(clips.length&&first){await load(0);try{v.muted=true;await v.play();v.pause()}catch{}v.muted=false}
+ strip();$('msg').textContent=bad?bad+' video(s) no se pudieron abrir. Prueba con MP4.':clips.length+' clip(s) listos.'};
+function move(d){const j=cur+d;if(!clips[cur]||!clips[j])return;[clips[cur],clips[j]]=[clips[j],clips[cur]];cur=j;strip()}
+$('left').onclick=()=>move(-1);$('right').onclick=()=>move(1);
+$('del').onclick=()=>{if(!clips.length)return;v.pause();clips.splice(cur,1);if(clips.length)load(Math.min(cur,clips.length-1));else{cur=0;v.removeAttribute('src');v.load();x.clearRect(0,0,out.width,out.height);strip()}};
+async function next(){
+ if(cur>=clips.length-1){v.pause();if(exporting&&rec.state!='inactive')rec.stop();return}
+ v.pause();if(exporting)rec.pause();const was=exporting;await load(cur+1);if(was){if(!exporting)return;draw();rec.resume()}v.play()
+}
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-b]').forEach(o=>o.setAttribute('aria-pressed',o==b));document.querySelectorAll('[data-t]').forEach(d=>d.hidden=d.dataset.t!=b.dataset.b)});
+(function loop(){
+ draw();music();
+ if(v.duration&&!sw&&clips[cur]){const b=clips[cur].b,end=v.ended||v.currentTime>=b;
+  if(exporting&&rec?.state=='recording'){$('pg').value=now()/total();$('ot').textContent='Exportando '+Math.min(100,Math.round($('pg').value*100))+' %. No cambies de pestaña.';if(end)next()}
+  else if(!exporting&&end&&(!v.paused||v.ended&&cur<clips.length-1))next();
+ $('seek').value=v.currentTime;$('time').textContent=v.currentTime.toFixed(1)+' s';$('play').textContent=v.paused?'Reproducir':'Pausar'}
+ requestAnimationFrame(loop)})();
 function audio(){if(ac){ac.resume();return}try{ac=new AudioContext();const s=ac.createMediaElementSource(v);gain=ac.createGain();gain.gain.value=val.vol/100;v.volume=1;dest=ac.createMediaStreamDestination();s.connect(gain);gain.connect(ac.destination);gain.connect(dest);
 eq=[['lowshelf',200],['peaking',1000],['highshelf',4000]].map(([t,f])=>{const q=ac.createBiquadFilter();q.type=t;q.frequency.value=f;return q});
 mg=ac.createGain();const d=ac.createDelay();d.delayTime.value=.25;eg=ac.createGain();eg.gain.value=0;
 ac.createMediaElementSource(mu).connect(eq[0]).connect(eq[1]).connect(eq[2]).connect(mg);mg.connect(d).connect(eg).connect(d);
 [mg,eg].forEach(o=>{o.connect(ac.destination);o.connect(dest)})}catch{}}
-$('play').onclick=()=>{if(!v.duration)return;audio();unlock();if(!v.paused)return v.pause();if(v.currentTime<+$('a').value||v.currentTime>=+$('b').value-.05)v.currentTime=+$('a').value;v.playbackRate=+$('spd').value;v.play()};
+$('play').onclick=async()=>{if(!clips.length||sw)return;audio();unlock();if(!v.paused)return v.pause();if(v.currentTime>=clips[cur].b-.05||v.ended){await load(cur==clips.length-1?0:cur)}v.playbackRate=+$('spd').value;v.play()};
 $('spd').onchange=()=>v.playbackRate=+$('spd').value;
 $('seek').oninput=e=>v.currentTime=+e.target.value;
-$('a').oninput=$('b').oninput=e=>{const a=$('a'),b=$('b');if(+b.value-+a.value<.2){if(e.target==a)a.value=b.value-.2;else b.value=+a.value+.2}v.currentTime=+e.target.value};
+$('a').oninput=$('b').oninput=e=>{const a=$('a'),b=$('b');if(+b.value-+a.value<.2){if(e.target==a)a.value=b.value-.2;else b.value=+a.value+.2}v.currentTime=+e.target.value;const c=clips[cur];if(c){c.a=+a.value;c.b=+b.value}};
 $('rot').onclick=()=>rot=(rot+1)%4;
 $('mir').onclick=()=>$('mir').setAttribute('aria-pressed',mir=!mir);
 function stop(m){exporting=false;v.pause();if(rec?.state=='recording'){rec.onstop=null;rec.stop()}$('over').hidden=true;$('res').pause();if(m)$('msg').textContent=m}
@@ -77,7 +98,7 @@ $('exp').onclick=async()=>{
  if(!window.MediaRecorder||!out.captureStream){$('msg').textContent='Este navegador no puede exportar. Prueba con Chrome o Safari actualizados.';return}
  audio();unlock();v.pause();exporting=true;$('over').hidden=false;$('res').hidden=$('save').hidden=true;$('pg').hidden=false;$('pg').value=0;$('ot').textContent='Preparando…';$('close').textContent='Cancelar';
  try{
-  await new Promise(r=>{v.onseeked=r;v.currentTime=+$('a').value+.001});v.onseeked=null;if(!exporting)return;draw();
+  await load(0);if(!exporting)return;draw();
   const type=['video/mp4','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)),st=out.captureStream(+$('fps').value);
   dest?.stream.getAudioTracks().forEach(t=>st.addTrack(t));
   const parts=[];rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:Math.max(5e6,Math.min(8e7,out.width*out.height*+$('fps').value*.18))});

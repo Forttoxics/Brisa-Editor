@@ -16,3 +16,10 @@ input[type=range]{width:100%;accent-color:var(--acc)}input[type=text]{width:100%
 #over{position:fixed;inset:0;background:var(--bg);display:grid;place-content:center;text-align:center;gap:14px;padding:24px;z-index:9}
 progress{width:min(300px,80vw);accent-color:var(--acc)}#res{max-width:100%;max-height:45vh}
 #view.full{position:fixed;inset:0;z-index:8;background:#000;display:grid;place-content:center}#view.full canvas#out{max-height:100vh;max-width:100vw;border-radius:0}#view #x{display:none}#view.full #x{display:block;position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:10px}h3{margin:14px 0 4px;font-size:16px}
+body{background:radial-gradient(90% 50% at 0 0,#b9a7ff55,transparent),radial-gradient(80% 50% at 100% 10%,#ffb5d150,transparent),var(--bg);min-height:100vh}
+.card{background:color-mix(in srgb,var(--card) 82%,transparent);border:1px solid #9a8cff33;backdrop-filter:blur(12px)}
+#view{background:#0d0b16;border-radius:18px;padding:6px}
+nav,#clips,#filters{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;padding-bottom:4px}
+nav button,#clips button,#filters button{white-space:nowrap;flex:none}
+#clips button{border-radius:12px;max-width:160px;overflow:hidden;text-overflow:ellipsis}
+.pri,button[aria-pressed=true]{background:linear-gradient(120deg,var(--acc),#c063b8);color:#fff}
